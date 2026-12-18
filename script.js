@@ -883,9 +883,14 @@ document.getElementById("download-btn").addEventListener("click", () => {
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
+  const name = fullNameInput.value
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "") || "resume";
 
   link.href = url;
-  link.download = `resume.${extension}`;
+  link.download = `${name}-resume.${extension}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
