@@ -9,6 +9,7 @@ const outputLabel = document.getElementById("output-label");
 const outputCount = document.getElementById("output-count");
 const outputWrapper = document.getElementById("output-wrapper");
 const draftStatus = document.getElementById("draft-status");
+const skillsCount = document.getElementById("skills-count");
 const themeToggle = document.getElementById("theme-toggle");
 const phoneCountrySelect = document.getElementById("phoneCountry");
 const phoneInput = document.getElementById("phone");
@@ -389,6 +390,20 @@ function readEntries(sectionName) {
     .filter((entry) => Object.keys(entry).length > 0);
 }
 
+function parseSkills(value) {
+  const seen = new Set();
+  return value
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter(Boolean)
+    .filter((skill) => {
+      const key = skill.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 function collectResume() {
   const data = new FormData(form);
   const personal = {
@@ -414,23 +429,11 @@ function collectResume() {
     personal.phone = `+${dialCode} ${phoneNumber}`;
   }
 
-  const seenSkills = new Set();
-
   const resume = {
     personal,
     summary: data.get("summary").trim(),
     education: readEntries("education"),
-    skills: data
-      .get("skills")
-      .split(",")
-      .map((skill) => skill.trim())
-      .filter(Boolean)
-      .filter((skill) => {
-        const key = skill.toLowerCase();
-        if (seenSkills.has(key)) return false;
-        seenSkills.add(key);
-        return true;
-      }),
+    skills: parseSkills(data.get("skills")),
     experience: readEntries("experience"),
     projects: readEntries("projects"),
     certifications: readEntries("certifications"),
@@ -577,6 +580,8 @@ function toPlainText(resume) {
 
 function renderOutput() {
   const resume = collectResume();
+  const skillTotal = resume.skills.length;
+  skillsCount.textContent = skillTotal === 1 ? "1 skill" : `${skillTotal} skills`;
   const text =
     currentFormat === "json"
       ? JSON.stringify(resume, null, 2)
