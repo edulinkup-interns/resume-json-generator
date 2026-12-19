@@ -528,14 +528,30 @@ input.invalid {
   font-weight: 700;
 }
 
+.repeat-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.duplicate-btn,
 .remove-btn {
   background: transparent;
   border: 0;
-  color: var(--danger);
   font-size: 11px;
   padding: 5px;
 }
 
+.duplicate-btn {
+  color: var(--text);
+}
+
+.remove-btn {
+  color: var(--danger);
+}
+
+.duplicate-btn:hover,
 .remove-btn:hover {
   text-decoration: underline;
 }
