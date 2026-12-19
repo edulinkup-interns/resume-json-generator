@@ -318,6 +318,13 @@ function updateDateOrder(card) {
   );
 }
 
+function updateEducationEntryNumbers(container) {
+  container.querySelectorAll(".repeat-card").forEach((card, index) => {
+    card.querySelector(".repeat-card-heading > span").textContent =
+      `Education entry ${index + 1}`;
+  });
+}
+
 function addEntry(sectionName, values = {}) {
   const section = sections[sectionName];
   if (!section) return;
@@ -351,7 +358,11 @@ function addEntry(sectionName, values = {}) {
   }
 
   container.appendChild(fragment);
-  return container.lastElementChild;
+  const addedCard = container.lastElementChild;
+  if (sectionName === "education") {
+    updateEducationEntryNumbers(container);
+  }
+  return addedCard;
 }
 
 function readEntry(card) {
@@ -738,7 +749,12 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest(".remove-btn");
   if (!button) return;
 
-  button.closest(".repeat-card").remove();
+  const card = button.closest(".repeat-card");
+  const container = card.parentElement;
+  card.remove();
+  if (container.id === "education-list") {
+    updateEducationEntryNumbers(container);
+  }
   scheduleSave();
 });
 
