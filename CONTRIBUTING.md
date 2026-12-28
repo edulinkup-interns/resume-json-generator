@@ -31,6 +31,7 @@ Thank you for your interest in contributing! Contributions are always welcome.
 - Test your changes before submitting.
 - Provide a clear description of your Pull Request.
 - Avoid unrelated changes.
+- Follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting Issues
 
