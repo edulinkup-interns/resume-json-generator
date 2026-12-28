@@ -414,6 +414,10 @@ select:focus-visible,
   color: var(--muted);
 }
 
+.present-shortcut {
+  align-self: start;
+}
+
 .field-error {
   display: block;
   min-height: 0;
@@ -564,6 +568,25 @@ input.invalid {
 
 .output-heading {
   margin-bottom: 22px;
+}
+
+.draft-status {
+  min-height: 1.5em;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .draft-status:not(:empty) {
+    animation: draft-status-fade 400ms ease 3s forwards;
+  }
+}
+
+@keyframes draft-status-fade {
+  to {
+    opacity: 0;
+  }
 }
 
 .live-dot {

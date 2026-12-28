@@ -8,6 +8,8 @@ const outputContent = document.getElementById("output-content");
 const outputLabel = document.getElementById("output-label");
 const outputCount = document.getElementById("output-count");
 const outputWrapper = document.getElementById("output-wrapper");
+const draftStatus = document.getElementById("draft-status");
+const skillsCount = document.getElementById("skills-count");
 const themeToggle = document.getElementById("theme-toggle");
 const phoneCountrySelect = document.getElementById("phoneCountry");
 const phoneInput = document.getElementById("phone");
@@ -28,12 +30,15 @@ const urlFields = [
   },
 ];
 const fullNameInput = document.getElementById("fullName");
+const fullNameError = document.getElementById("full-name-error");
 const emailInput = document.getElementById("email");
+const emailError = document.getElementById("email-error");
 const downloadBtn = document.getElementById("download-btn");
 const copyBtn = document.getElementById("copy-btn");
 
 let currentFormat = "json";
 let saveTimeout;
+let draftStatusTimeout;
 let dynamicFieldCounter = 0;
 
 function applyTheme(theme) {
@@ -180,22 +185,15 @@ function validateUrl(input, errorElement) {
 }
 
 function validateFullName() {
-  const name = fullNameInput.value.trim();
+  const message = /\d/.test(fullNameInput.value) ? "Full name cannot contain numbers" : "";
+  fullNameInput.setCustomValidity(message);
+  updateValidationFeedback(fullNameInput, fullNameError, message);
+}
 
-  if (!name) {
-    fullNameInput.setCustomValidity("");
-    fullNameInput.classList.remove("invalid");
-    return;
-  }
-
-  if (/\d/.test(name)) {
-    fullNameInput.setCustomValidity("Full name cannot contain numbers");
-    fullNameInput.classList.add("invalid");
-    return;
-  }
-
-  fullNameInput.setCustomValidity("");
-  fullNameInput.classList.remove("invalid");
+function validateEmail() {
+  const message = emailInput.validity.typeMismatch ? "Please enter a valid email address." : "";
+  emailInput.setCustomValidity(message);
+  updateValidationFeedback(emailInput, emailError, message);
 }
 
 initPhoneCountrySelect();
@@ -236,9 +234,7 @@ phoneInput.addEventListener("change", () => {
 });
 
 fullNameInput.addEventListener("input", validateFullName);
-emailInput.addEventListener("input", () => {
-  emailInput.setCustomValidity("");
-});
+emailInput.addEventListener("input", validateEmail);
 
 const sections = {
   education: {
@@ -323,7 +319,14 @@ function updateDateOrder(card) {
   );
 }
 
-function addEntry(sectionName, values = {}, after = null) {
+function updateEducationEntryNumbers(container) {
+  container.querySelectorAll(".repeat-card").forEach((card, index) => {
+    card.querySelector(".repeat-card-heading > span").textContent =
+      `Education entry ${index + 1}`;
+  });
+}
+
+function addEntry(sectionName, values = {}) {
   const section = sections[sectionName];
   if (!section) return;
 
@@ -355,8 +358,12 @@ function addEntry(sectionName, values = {}, after = null) {
     updateDateOrder(card);
   }
 
-  container.insertBefore(fragment, after?.nextSibling ?? null);
-  return card;
+  container.appendChild(fragment);
+  const addedCard = container.lastElementChild;
+  if (sectionName === "education") {
+    updateEducationEntryNumbers(container);
+  }
+  return addedCard;
 }
 
 function readEntry(card) {
@@ -381,6 +388,20 @@ function readEntries(sectionName) {
   return Array.from(container.querySelectorAll(".repeat-card"))
     .map(readEntry)
     .filter((entry) => Object.keys(entry).length > 0);
+}
+
+function parseSkills(value) {
+  const seen = new Set();
+  return value
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter(Boolean)
+    .filter((skill) => {
+      const key = skill.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 function collectResume() {
@@ -408,23 +429,11 @@ function collectResume() {
     personal.phone = `+${dialCode} ${phoneNumber}`;
   }
 
-  const seenSkills = new Set();
-
   const resume = {
     personal,
     summary: data.get("summary").trim(),
     education: readEntries("education"),
-    skills: data
-      .get("skills")
-      .split(",")
-      .map((skill) => skill.trim())
-      .filter(Boolean)
-      .filter((skill) => {
-        const key = skill.toLowerCase();
-        if (seenSkills.has(key)) return false;
-        seenSkills.add(key);
-        return true;
-      }),
+    skills: parseSkills(data.get("skills")),
     experience: readEntries("experience"),
     projects: readEntries("projects"),
     certifications: readEntries("certifications"),
@@ -571,6 +580,8 @@ function toPlainText(resume) {
 
 function renderOutput() {
   const resume = collectResume();
+  const skillTotal = resume.skills.length;
+  skillsCount.textContent = skillTotal === 1 ? "1 skill" : `${skillTotal} skills`;
   const text =
     currentFormat === "json"
       ? JSON.stringify(resume, null, 2)
@@ -590,19 +601,31 @@ function renderOutput() {
   copyBtn.title = isEmpty ? "Fill in at least one field to copy" : "";
 }
 
+function clearDraftStatus() {
+  clearTimeout(draftStatusTimeout);
+  draftStatus.textContent = "";
+}
+
 function saveToStorage() {
+  clearTimeout(saveTimeout);
+  let message = "Draft saved";
   try {
     const data = collectResume();
     data.phoneCountry = phoneCountrySelect.value;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (error) {
     console.error("Could not save resume data:", error);
+    message = "Couldn't save draft";
   }
+  clearDraftStatus();
+  draftStatus.textContent = message;
+  draftStatusTimeout = setTimeout(clearDraftStatus, 3400);
 }
 
 function scheduleSave() {
   renderOutput();
 
+  clearDraftStatus();
   clearTimeout(saveTimeout);
   saveTimeout = setTimeout(saveToStorage, 250);
 }
@@ -698,7 +721,7 @@ function restoreResume(resume) {
     }
   });
 
-  emailInput.setCustomValidity("");
+  validateEmail();
   validateFullName();
   validatePhoneNumber();
   urlFields.forEach(({ input, error }) => {
@@ -743,7 +766,12 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest(".remove-btn");
   if (!button) return;
 
-  button.closest(".repeat-card").remove();
+  const card = button.closest(".repeat-card");
+  const container = card.parentElement;
+  card.remove();
+  if (container.id === "education-list") {
+    updateEducationEntryNumbers(container);
+  }
   scheduleSave();
 });
 
@@ -757,6 +785,15 @@ form.addEventListener("input", (event) => {
   }
 
   scheduleSave();
+});
+
+form.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-set-present]");
+  if (!button) return;
+
+  const endDate = button.closest(".field").querySelector('[data-key="endDate"]');
+  endDate.value = "Present";
+  endDate.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 document.getElementById("clear-skills-btn").addEventListener("click", () => {
@@ -963,8 +1000,9 @@ function resetResume() {
   });
 
   clearTimeout(saveTimeout);
+  clearDraftStatus();
   clearSavedResume();
-  emailInput.setCustomValidity("");
+  validateEmail();
   validateFullName();
   validatePhoneNumber();
   refreshCounters();
