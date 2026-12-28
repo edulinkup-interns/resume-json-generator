@@ -751,6 +751,18 @@ document.querySelectorAll("[data-add]").forEach((button) => {
 });
 
 document.addEventListener("click", (event) => {
+  const duplicate = event.target.closest("[data-duplicate]");
+  if (duplicate) {
+    const source = duplicate.closest(".repeat-card");
+    const values = Object.fromEntries(
+      Array.from(source.querySelectorAll("[data-key]"), (input) => [input.dataset.key, input.value])
+    );
+    const copy = addEntry(duplicate.dataset.duplicate, values, source);
+    copy.querySelector("[data-key]").focus();
+    scheduleSave();
+    return;
+  }
+
   const button = event.target.closest(".remove-btn");
   if (!button) return;
 
